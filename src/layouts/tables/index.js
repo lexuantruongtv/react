@@ -1,41 +1,85 @@
-/**
-=========================================================
-* Material Dashboard 2 React - v2.2.0
-=========================================================
-
-* Product Page: https://www.creative-tim.com/product/material-dashboard-react
-* Copyright 2023 Creative Tim (https://www.creative-tim.com)
-
-Coded by www.creative-tim.com
-
- =========================================================
-
-* The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-*/
-
-// @mui material components
+import { useState } from "react";
 import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import Button from "@mui/material/Button";
+import Snackbar from "@mui/material/Snackbar";
+import Alert from "@mui/material/Alert";
+import { Add, Search } from "@mui/icons-material";
 
-// Material Dashboard 2 React components
 import MDBox from "components/MDBox";
 import MDTypography from "components/MDTypography";
-
-// Material Dashboard 2 React example components
+import MDButton from "components/MDButton";
+import MDInput from "components/MDInput";
 import DashboardLayout from "examples/LayoutContainers/DashboardLayout";
 import DashboardNavbar from "examples/Navbars/DashboardNavbar";
 import Footer from "examples/Footer";
 import DataTable from "examples/Tables/DataTable";
 
-// Data
-import usersTableData from "layouts/tables/data/usersTableData";
 import authorsTableData from "layouts/tables/data/authorsTableData";
 import projectsTableData from "layouts/tables/data/projectsTableData";
+import usersTableData, { initialUsersData } from "layouts/tables/data/usersTableData";
 
 function Tables() {
-  const { columns: uColumns, rows: uRows } = usersTableData();
   const { columns, rows } = authorsTableData();
   const { columns: pColumns, rows: pRows } = projectsTableData();
+
+  const [users, setUsers] = useState(initialUsersData);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [formData, setFormData] = useState({ hoTen: "", email: "", vaiTro: "User" });
+  const [editDialog, setEditDialog] = useState({ open: false, user: null });
+  const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
+
+  const showSnackbar = (message, severity = "success") => {
+    setSnackbar({ open: true, message, severity });
+  };
+
+  const handleAddUser = () => {
+    if (formData.hoTen.trim() && formData.email.trim()) {
+      const newUser = {
+        id: Math.max(...users.map((u) => u.id), 0) + 1,
+        hoTen: formData.hoTen,
+        email: formData.email,
+        vaiTro: formData.vaiTro,
+      };
+      setUsers([...users, newUser]);
+      setFormData({ hoTen: "", email: "", vaiTro: "User" });
+      showSnackbar("Đã thêm người dùng thành công!");
+    }
+  };
+
+  const handleDeleteUser = (id) => {
+    setUsers(users.filter((user) => user.id !== id));
+    showSnackbar("Đã xóa người dùng thành công!", "info");
+  };
+
+  const handleOpenEditDialog = (user) => {
+    setEditDialog({ open: true, user: { ...user } });
+  };
+
+  const handleSaveEdit = () => {
+    if (editDialog.user.hoTen.trim() && editDialog.user.email.trim()) {
+      setUsers(users.map((user) => (user.id === editDialog.user.id ? editDialog.user : user)));
+      showSnackbar("Đã cập nhật người dùng thành công!");
+      setEditDialog({ open: false, user: null });
+    }
+  };
+
+  const filteredUsers = users.filter((user) =>
+    user.hoTen.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  // Lấy columns và rows từ usersTableData
+  const { columns: uColumns, rows: uRows } = usersTableData(
+    filteredUsers,
+    handleOpenEditDialog,
+    handleDeleteUser
+  );
 
   return (
     <DashboardLayout>
@@ -58,17 +102,91 @@ function Tables() {
                   Users Table
                 </MDTypography>
               </MDBox>
-              <MDBox pt={3}>
-                <DataTable
-                  table={{ columns: uColumns, rows: uRows }}
-                  isSorted={false}
-                  entriesPerPage={false}
-                  showTotalEntries={false}
-                  noEndBorder
-                />
+              <MDBox p={3}>
+                {/* Vùng 1: Form thêm và tìm kiếm */}
+                <Card sx={{ mb: 3, p: 2, boxShadow: 2 }}>
+                  <MDTypography variant="h6" mb={2}>
+                    Thêm Người Dùng Mới
+                  </MDTypography>
+                  <Grid container spacing={2} mb={3}>
+                    <Grid item xs={12} md={3}>
+                      <MDInput
+                        fullWidth
+                        label="Họ Tên"
+                        value={formData.hoTen}
+                        onChange={(e) => setFormData({ ...formData, hoTen: e.target.value })}
+                      />
+                    </Grid>
+                    <Grid item xs={12} md={3}>
+                      <MDInput
+                        fullWidth
+                        label="Email"
+                        type="email"
+                        value={formData.email}
+                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      />
+                    </Grid>
+                    <Grid item xs={12} md={2}>
+                      <TextField
+                        fullWidth
+                        select
+                        label="Vai Trò"
+                        value={formData.vaiTro}
+                        onChange={(e) => setFormData({ ...formData, vaiTro: e.target.value })}
+                        variant="outlined"
+                        InputLabelProps={{
+                          shrink: true,
+                        }}
+                        sx={{
+                          "& .MuiOutlinedInput-root": {
+                            height: "45px",
+                          },
+                        }}
+                      >
+                        <MenuItem value="User">User</MenuItem>
+                        <MenuItem value="Admin">Admin</MenuItem>
+                      </TextField>
+                    </Grid>
+                    <Grid item xs={12} md={2}>
+                      <MDButton
+                        fullWidth
+                        variant="gradient"
+                        color="info"
+                        startIcon={<Add />}
+                        onClick={handleAddUser}
+                      >
+                        Thêm
+                      </MDButton>
+                    </Grid>
+                  </Grid>
+
+                  <MDBox display="flex" alignItems="center">
+                    <Search sx={{ mr: 1, color: "text.secondary" }} />
+                    <MDInput
+                      label="Tìm kiếm theo tên..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      sx={{ maxWidth: 400 }}
+                    />
+                  </MDBox>
+                </Card>
+
+                {/* Vùng 2: Bảng hiển thị */}
+                <Card sx={{ boxShadow: 2 }}>
+                  <MDBox p={2}>
+                    <DataTable
+                      table={{ columns: uColumns, rows: uRows }}
+                      isSorted={false}
+                      entriesPerPage={false}
+                      showTotalEntries={false}
+                      noEndBorder
+                    />
+                  </MDBox>
+                </Card>
               </MDBox>
             </Card>
           </Grid>
+
           <Grid item xs={12}>
             <Card>
               <MDBox
@@ -96,6 +214,7 @@ function Tables() {
               </MDBox>
             </Card>
           </Grid>
+
           <Grid item xs={12}>
             <Card>
               <MDBox
@@ -125,6 +244,95 @@ function Tables() {
           </Grid>
         </Grid>
       </MDBox>
+
+      <Dialog
+        open={editDialog.open}
+        onClose={() => setEditDialog({ open: false, user: null })}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>Chỉnh Sửa Người Dùng</DialogTitle>
+        <DialogContent>
+          <MDBox pt={2}>
+            <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <MDInput
+                  fullWidth
+                  label="Họ Tên"
+                  value={editDialog.user?.hoTen || ""}
+                  onChange={(e) =>
+                    setEditDialog({
+                      ...editDialog,
+                      user: { ...editDialog.user, hoTen: e.target.value },
+                    })
+                  }
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <MDInput
+                  fullWidth
+                  label="Email"
+                  type="email"
+                  value={editDialog.user?.email || ""}
+                  onChange={(e) =>
+                    setEditDialog({
+                      ...editDialog,
+                      user: { ...editDialog.user, email: e.target.value },
+                    })
+                  }
+                />
+              </Grid>
+              <Grid item xs={12}>
+                <TextField
+                  fullWidth
+                  select
+                  label="Vai Trò"
+                  value={editDialog.user?.vaiTro || "User"}
+                  onChange={(e) =>
+                    setEditDialog({
+                      ...editDialog,
+                      user: { ...editDialog.user, vaiTro: e.target.value },
+                    })
+                  }
+                  variant="outlined"
+                  InputLabelProps={{
+                    shrink: true,
+                  }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      height: "45px",
+                    },
+                  }}
+                >
+                  <MenuItem value="User">User</MenuItem>
+                  <MenuItem value="Admin">Admin</MenuItem>
+                </TextField>
+              </Grid>
+            </Grid>
+          </MDBox>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEditDialog({ open: false, user: null })}>Hủy</Button>
+          <MDButton onClick={handleSaveEdit} variant="gradient" color="info">
+            Lưu
+          </MDButton>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={3000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          severity={snackbar.severity}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+
       <Footer />
     </DashboardLayout>
   );
