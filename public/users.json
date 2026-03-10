@@ -1,0 +1,17 @@
+[
+  { "id": 1, "hoTen": "Nguyễn Văn An", "email": "nguyenvanan@example.com", "vaiTro": "Admin" },
+  { "id": 2, "hoTen": "Trần Thị Bình", "email": "tranthibinh@example.com", "vaiTro": "User" },
+  { "id": 3, "hoTen": "Lê Văn Cường", "email": "levancuong@example.com", "vaiTro": "User" },
+  { "id": 4, "hoTen": "Phạm Thị Dung", "email": "phamthidung@example.com", "vaiTro": "Admin" },
+  { "id": 5, "hoTen": "Hoàng Văn Em", "email": "hoangvanem@example.com", "vaiTro": "User" },
+  { "id": 6, "hoTen": "Đỗ Thị Phương", "email": "dothiphuong@example.com", "vaiTro": "User" },
+  { "id": 7, "hoTen": "Vũ Văn Giang", "email": "vuvangiang@example.com", "vaiTro": "User" },
+  { "id": 8, "hoTen": "Bùi Thị Hà", "email": "buithiha@example.com", "vaiTro": "Admin" },
+  { "id": 9, "hoTen": "Đặng Văn Hùng", "email": "dangvanhung@example.com", "vaiTro": "User" },
+  { "id": 10, "hoTen": "Ngô Thị Lan", "email": "ngothilan@example.com", "vaiTro": "User" },
+  { "id": 11, "hoTen": "Trương Văn Minh", "email": "truongvanminh@example.com", "vaiTro": "Admin" },
+  { "id": 12, "hoTen": "Lý Thị Nga", "email": "lythinga@example.com", "vaiTro": "User" },
+  { "id": 13, "hoTen": "Phan Văn Oanh", "email": "phanvanoanh@example.com", "vaiTro": "User" },
+  { "id": 14, "hoTen": "Đinh Thị Phượng", "email": "dinhthiphuong@example.com", "vaiTro": "User" },
+  { "id": 15, "hoTen": "Võ Văn Quang", "email": "vovanquang@example.com", "vaiTro": "Admin" }
+]

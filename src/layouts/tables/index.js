@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Grid from "@mui/material/Grid";
 import Card from "@mui/material/Card";
 import TextField from "@mui/material/TextField";
@@ -10,6 +10,8 @@ import DialogActions from "@mui/material/DialogActions";
 import Button from "@mui/material/Button";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
+import CircularProgress from "@mui/material/CircularProgress";
+import TablePagination from "@mui/material/TablePagination";
 import { Add, Search } from "@mui/icons-material";
 
 import MDBox from "components/MDBox";
@@ -23,17 +25,44 @@ import DataTable from "examples/Tables/DataTable";
 
 import authorsTableData from "layouts/tables/data/authorsTableData";
 import projectsTableData from "layouts/tables/data/projectsTableData";
-import usersTableData, { initialUsersData } from "layouts/tables/data/usersTableData";
+import usersTableData from "layouts/tables/data/usersTableData";
 
 function Tables() {
   const { columns, rows } = authorsTableData();
   const { columns: pColumns, rows: pRows } = projectsTableData();
 
-  const [users, setUsers] = useState(initialUsersData);
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [formData, setFormData] = useState({ hoTen: "", email: "", vaiTro: "User" });
   const [editDialog, setEditDialog] = useState({ open: false, user: null });
   const [snackbar, setSnackbar] = useState({ open: false, message: "", severity: "success" });
+
+  // Pagination
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(5);
+
+  // Sorting
+  const [orderBy, setOrderBy] = useState("id");
+  const [order, setOrder] = useState("asc");
+
+  // Load data from API
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch("/users.json");
+        const data = await response.json();
+        setUsers(data);
+      } catch (error) {
+        showSnackbar("Lỗi khi tải dữ liệu!", "error");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUsers();
+  }, []);
 
   const showSnackbar = (message, severity = "success") => {
     setSnackbar({ open: true, message, severity });
@@ -70,16 +99,88 @@ function Tables() {
     }
   };
 
+  // Filter
   const filteredUsers = users.filter((user) =>
     user.hoTen.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // Lấy columns và rows từ usersTableData
+  // Sorting
+  const handleRequestSort = (property) => {
+    const isAsc = orderBy === property && order === "asc";
+    setOrder(isAsc ? "desc" : "asc");
+    setOrderBy(property);
+  };
+
+  const sortedUsers = [...filteredUsers].sort((a, b) => {
+    if (orderBy === "hoTen" || orderBy === "email" || orderBy === "vaiTro") {
+      const aValue = a[orderBy].toLowerCase();
+      const bValue = b[orderBy].toLowerCase();
+      if (order === "asc") {
+        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+      }
+      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+    }
+    if (order === "asc") {
+      return a[orderBy] - b[orderBy];
+    }
+    return b[orderBy] - a[orderBy];
+  });
+
+  // Pagination
+  const paginatedUsers = sortedUsers.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
+
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  // Get columns and rows from usersTableData
   const { columns: uColumns, rows: uRows } = usersTableData(
-    filteredUsers,
+    paginatedUsers,
     handleOpenEditDialog,
     handleDeleteUser
   );
+
+  // Add sorting to columns
+  const sortableColumns = uColumns.map((col) => {
+    if (
+      col.accessor === "id" ||
+      col.accessor === "hoTen" ||
+      col.accessor === "email" ||
+      col.accessor === "vaiTro"
+    ) {
+      return {
+        ...col,
+        Header: (
+          <MDBox
+            onClick={() => handleRequestSort(col.accessor)}
+            sx={{
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              fontWeight: orderBy === col.accessor ? "bold" : "medium",
+              color: orderBy === col.accessor ? "info.main" : "text.primary",
+              "&:hover": {
+                color: "info.main",
+              },
+            }}
+          >
+            {col.Header}
+            {orderBy === col.accessor && (
+              <MDBox component="span" sx={{ ml: 0.5, fontSize: "1.2rem" }}>
+                {order === "asc" ? "↑" : "↓"}
+              </MDBox>
+            )}
+          </MDBox>
+        ),
+      };
+    }
+    return col;
+  });
 
   return (
     <DashboardLayout>
@@ -102,8 +203,8 @@ function Tables() {
                   Users Table
                 </MDTypography>
               </MDBox>
+
               <MDBox p={3}>
-                {/* Vùng 1: Form thêm và tìm kiếm */}
                 <Card sx={{ mb: 3, p: 2, boxShadow: 2 }}>
                   <MDTypography variant="h6" mb={2}>
                     Thêm Người Dùng Mới
@@ -134,14 +235,8 @@ function Tables() {
                         value={formData.vaiTro}
                         onChange={(e) => setFormData({ ...formData, vaiTro: e.target.value })}
                         variant="outlined"
-                        InputLabelProps={{
-                          shrink: true,
-                        }}
-                        sx={{
-                          "& .MuiOutlinedInput-root": {
-                            height: "45px",
-                          },
-                        }}
+                        InputLabelProps={{ shrink: true }}
+                        sx={{ "& .MuiOutlinedInput-root": { height: "45px" } }}
                       >
                         <MenuItem value="User">User</MenuItem>
                         <MenuItem value="Admin">Admin</MenuItem>
@@ -171,16 +266,33 @@ function Tables() {
                   </MDBox>
                 </Card>
 
-                {/* Vùng 2: Bảng hiển thị */}
                 <Card sx={{ boxShadow: 2 }}>
                   <MDBox p={2}>
-                    <DataTable
-                      table={{ columns: uColumns, rows: uRows }}
-                      isSorted={false}
-                      entriesPerPage={false}
-                      showTotalEntries={false}
-                      noEndBorder
-                    />
+                    {loading ? (
+                      <MDBox display="flex" justifyContent="center" alignItems="center" p={5}>
+                        <CircularProgress />
+                      </MDBox>
+                    ) : (
+                      <>
+                        <DataTable
+                          table={{ columns: sortableColumns, rows: uRows }}
+                          isSorted={false}
+                          entriesPerPage={false}
+                          showTotalEntries={false}
+                          noEndBorder
+                        />
+                        <TablePagination
+                          component="div"
+                          count={filteredUsers.length}
+                          page={page}
+                          onPageChange={handleChangePage}
+                          rowsPerPage={rowsPerPage}
+                          onRowsPerPageChange={handleChangeRowsPerPage}
+                          rowsPerPageOptions={[5, 10, 25]}
+                          labelRowsPerPage="Số hàng mỗi trang:"
+                        />
+                      </>
+                    )}
                   </MDBox>
                 </Card>
               </MDBox>
@@ -295,14 +407,8 @@ function Tables() {
                     })
                   }
                   variant="outlined"
-                  InputLabelProps={{
-                    shrink: true,
-                  }}
-                  sx={{
-                    "& .MuiOutlinedInput-root": {
-                      height: "45px",
-                    },
-                  }}
+                  InputLabelProps={{ shrink: true }}
+                  sx={{ "& .MuiOutlinedInput-root": { height: "45px" } }}
                 >
                   <MenuItem value="User">User</MenuItem>
                   <MenuItem value="Admin">Admin</MenuItem>
